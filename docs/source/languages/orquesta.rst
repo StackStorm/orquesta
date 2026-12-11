@@ -298,6 +298,18 @@ The task result is a list of the action execution results in the same order as t
 executions must complete successfully for the task to reach a succeeded state. If one or more
 action executions fail, then the task will result in a failed state.
 
+.. note::
+  Orquesta's fail-fast behavior applies to ``with`` items tasks. When an item execution fails and
+  no other items are currently active, the task transitions to a failed state immediately and any
+  remaining queued items will not be executed. In particular, when ``concurrency: 1`` is set, at
+  most one item runs at a time, so the first failed item prevents subsequent queued items from
+  starting. If every item must be attempted regardless of individual failures, handle errors
+  inside the item action or wrap the item action in a sub-workflow that handles the failure
+  (for example, using a ``when: <% failed() %>`` transition with ``do: noop``). Because each
+  sub-workflow execution then reports ``succeeded`` to the parent task, the parent workflow must
+  explicitly inspect the returned item results and fail downstream (such as with ``do: fail``)
+  if needed.
+
 When there's a request to cancel or pause the workflow, the task will be in a canceling or pausing
 state respectively until all action executions in the process of being executed are completed. Once
 these action executions are completed, the task will go to canceled or paused state respectively.
